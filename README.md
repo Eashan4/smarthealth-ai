@@ -5,9 +5,13 @@
 [![PyTorch](https://img.shields.io/badge/ML-PyTorch-EE4C2C?logo=pytorch&logoColor=white)](ml/)
 [![Flask](https://img.shields.io/badge/Backend-Flask-000000?logo=flask&logoColor=white)](backend/)
 [![ESP32](https://img.shields.io/badge/Firmware-ESP32-E7352C?logo=espressif&logoColor=white)](firmware/esp32/)
-[![Status](https://img.shields.io/badge/status-software%20complete%2C%20hardware%20pending-f5b84a.svg)](docs/PLAN.md)
+[![Status](https://img.shields.io/badge/status-prototype%20assembled-f5b84a.svg)](docs/PLAN.md)
 
 Deep learning-based wearable healthcare monitoring system for **Activity, Fall, Tremor, and Vital Sign** monitoring.
+
+<p align="center">
+  <img src="docs/screenshots/dashboard-desktop.png" alt="SmartHealth AI live dashboard" width="80%">
+</p>
 
 > **Academic prototype disclaimer:** This is a 2-person student project for a Healthcare Analytics course. It performs **monitoring / detection / classification** on a low-cost prototype. It is **not** a certified medical device and does **not** diagnose disease, replace clinical judgment, or provide clinically certified vital sign or fall-detection measurements. See [docs/AUDIT.md](docs/AUDIT.md) for the full scope-limits checklist.
 
@@ -16,6 +20,8 @@ Deep learning-based wearable healthcare monitoring system for **Activity, Fall, 
 - [What it does](#what-it-does)
 - [Dashboard](#dashboard)
 - [Architecture](#architecture)
+- [Results](#results)
+- [Hardware prototype](#hardware-prototype)
 - [Repository structure](#repository-structure)
 - [Tech stack](#tech-stack)
 - [Project status](#project-status)
@@ -89,6 +95,39 @@ MPU6050 (Ax,Ay,Az,Gx,Gy,Gz)          MAX30102 (HR, SpO2)
 
 Full technical detail (data flow, model specs, API, DB schema, config) lives in [docs/DOCUMENTATION.md](docs/DOCUMENTATION.md). The baseline architecture is fixed — changes are evaluated against it rather than added casually.
 
+## Results
+
+Trained on the [BITS-2 dataset](https://doi.org/10.5281/zenodo.10013090) and evaluated once on a subject-disjoint held-out split (114 windows from 6 subjects, so treat the percentages as indicative, not general).
+
+| Model | Test accuracy | Macro-F1 | Fall recall | CPU latency | Parameters |
+|---|---|---|---|---|---|
+| **1D CNN (deployed)** | **85.1%** | **0.805** | **89.6%** | 0.12 ms/window | 11,813 |
+| LSTM (comparison) | 81.6% | 0.755 | 87.5% | 2.11 ms/window | 52,037 |
+
+<p align="center">
+  <img src="final/assets/cnn_vs_lstm.png" alt="CNN versus LSTM on the held-out test set" width="80%">
+</p>
+
+<table>
+<tr>
+<td width="50%"><img src="final/assets/confusion.png" alt="CNN confusion matrix on the test set"></td>
+<td width="50%"><img src="final/assets/per_class.png" alt="Per-class precision, recall and F1"></td>
+</tr>
+</table>
+
+Full tables, thresholds and known failure modes are in [docs/DOCUMENTATION.md](docs/DOCUMENTATION.md).
+
+## Hardware prototype
+
+The assembled prototype is a NodeMCU (ESP8266) with an MPU-6050 IMU and a MAX30102 pulse oximeter, streaming over USB serial to the dashboard. The ESP32 firmware in [`firmware/esp32/`](firmware/esp32/) is the Wi-Fi variant.
+
+<table>
+<tr>
+<td width="50%"><img src="final/assets/hw_parts.jpg" alt="Prototype components"></td>
+<td width="50%"><img src="final/assets/hw_wired.jpg" alt="Wired prototype: ESP8266, MPU-6050 and MAX30102"></td>
+</tr>
+</table>
+
 ## Repository structure
 
 ```
@@ -131,9 +170,9 @@ smarthealth-ai/
 
 ## Project status
 
-**Full software stack implemented and tested (2026-08-19).** All 9 phases have code; Phase 3 (ML), 4 (LSTM comparison), 5 (backend), 6 (real-time inference), 7 (dashboard), 8 (decision engine), and 9 (end-to-end, non-hardware scenarios) are verified against real data. Phases 1, 2, and the ESP32 side of Phase 5/8 are **code-complete but hardware-unverified** — firmware compiles cleanly against the real ESP32 toolchain but has never run on a physical board (none available in this environment). See [docs/PLAN.md](docs/PLAN.md) for the per-phase status and [docs/AUDIT.md](docs/AUDIT.md) for the full checklist.
+The full software stack is implemented and tested: data adapter, CNN and LSTM training, Flask backend, real-time inference, dashboard, decision engine and end-to-end scenarios. The prototype has been assembled (NodeMCU ESP8266 + MPU-6050 + MAX30102) and runs against the dashboard over USB serial with rule-based motion and tremor detection. The ESP32 firmware compiles against the PlatformIO toolchain but has not been run on a physical ESP32 board. See [docs/PLAN.md](docs/PLAN.md) for per-phase status and [docs/AUDIT.md](docs/AUDIT.md) for the checklist.
 
-Trained on the [BITS-2 dataset](https://doi.org/10.5281/zenodo.10013090) (same MPU6500+MAX30102 sensor pair as this project's hardware): the deployed 1D CNN reaches **85.1% accuracy / 89.6% fall recall** on a held-out, subject-disjoint test split, beating an LSTM comparison model on every measured axis. `Standing` and `Tremor` are not trained in v1 (no matching data in BITS-2) — see [docs/DOCUMENTATION.md](docs/DOCUMENTATION.md) sec 5/16/21 for the full, honest accounting of what is and isn't covered.
+`Standing` and `Tremor` are not trained classes in the CNN (BITS-2 has no matching data); see [docs/DOCUMENTATION.md](docs/DOCUMENTATION.md) for the full accounting of what is and is not covered.
 
 ## Final deliverables
 
